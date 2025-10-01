@@ -29,16 +29,25 @@ export class DataSource extends DataSourceWithBackend<MyQuery, MyDataSourceOptio
     const { seriesInstanceUID, studyInstanceUID } = request.targets[0];
     return from(this.getInstances(studyInstanceUID!, seriesInstanceUID!)).pipe(
       map((instances) => {
+        const imageIds = Object.values(instances)
+          .map((i) => i['00080018']?.Value?.[0])
+          .filter(Boolean)
+          .map(
+            (i) =>
+              `wadors:${this.ensureSlash(
+                this.url
+              )}studies/${studyInstanceUID}/series/${seriesInstanceUID}/instances/${i}/frames/1`
+          );
+
         const imageIdField: Field = {
           name: 'value',
           type: FieldType.string,
-          values: Object.values(instances)
-            .map((i) => i['00080018']?.Value?.[0])
-            .filter(Boolean),
+          values: imageIds,
           config: {},
         };
+
         const dataFrame: DataFrameWithValue = {
-          length: instances.length,
+          length: imageIds.length,
           name: 'dicom',
           fields: [imageIdField],
           value: 0,
@@ -98,5 +107,9 @@ export class DataSource extends DataSourceWithBackend<MyQuery, MyDataSourceOptio
       console.error('Failed to fetch instances:', error);
       throw new Error('Failed to fetch instances');
     }
+  }
+
+  private ensureSlash(url: string | undefined): string {
+    return url?.endsWith('/') ? url : `${url}/`;
   }
 }
