@@ -1,68 +1,65 @@
-import React, { ChangeEvent } from 'react';
-import { Alert, Combobox, InlineField, Input, LoadingPlaceholder, Menu, Stack } from '@grafana/ui';
+import React, { useMemo } from 'react';
+import { Alert, Combobox, ComboboxOption, InlineField, Stack } from '@grafana/ui';
 import { QueryEditorProps } from '@grafana/data';
 import { DataSource } from '../datasource';
-import { MyDataSourceOptions, MyQuery, Study } from '../types';
+import { MyDataSourceOptions, MyQuery } from '../types';
 import { useStudies } from 'hooks';
+import { useSeries } from 'hooks/useSeries';
 
 type Props = QueryEditorProps<DataSource, MyQuery, MyDataSourceOptions>;
 
-const MenuItems = (studies: Study[]) => {
-  return (
-    <Menu>
-      {studies.map((c) => {
-        return <Menu.Item key={c['0020000D']?.Value?.[0]} label={c['0020000D']?.Value?.[0] || ''} />;
-      })}
-    </Menu>
-  );
-};
-
-export function QueryEditor({ query, onChange, onRunQuery, datasource }: Props) {
+export function QueryEditor({ query, onChange, datasource }: Props) {
   const { studies, loading, error } = useStudies(datasource);
+  const { series, loading: seriesLoading, error: seriesError } = useSeries(datasource, query);
+  const options = useMemo(
+    () =>
+      studies?.map((study) => {
+        const label = study['0020000D']?.Value?.[0] || '';
+        const value = label;
+        return { label, value };
+      }),
+    [studies]
+  );
 
-  const onQueryTextChange = (event: ChangeEvent<HTMLInputElement>) => {
-    onChange({ ...query, queryText: event.target.value });
+  const seriesOptions = useMemo(
+    () =>
+      series?.map((serie) => {
+        const label = serie['0020000E']?.Value?.[0] || '';
+        const value = label;
+        return { label, value };
+      }),
+    [series]
+  );
+
+  const { seriesInstanceUID, studyInstanceUID } = query;
+
+  const onStudyInstanceUIDChange = (option: ComboboxOption<string>) => {
+    onChange({ ...query, studyInstanceUID: option.value });
   };
 
-  const onConstantChange = (event: ChangeEvent<HTMLInputElement>) => {
-    onChange({ ...query, constant: parseFloat(event.target.value) });
-    // executes the query
-    onRunQuery();
+  const onSerieInstanceUIDChange = (option: ComboboxOption<string>) => {
+    onChange({ ...query, seriesInstanceUID: option.value });
   };
 
-  const { queryText, constant } = query;
-
-  if (loading) {
-    return <LoadingPlaceholder text="Loading studies..." />;
-  }
-
-  if (error) {
+  if (error || seriesError) {
     return (
       <Alert title="Error" severity="error">
-        {error}
+        {error || seriesError}
       </Alert>
     );
   }
 
-  const options = studies.map((study) => {
-    const label = study['0020000D']?.Value?.[0] || '';
-    const value = label;
-    return { label, value };
-  });
-
   return (
     <Stack gap={0}>
-      Studies:{studies.length}
-      <InlineField label="Study">
-        <Combobox options={options} onChange={console.log} />
+      <InlineField label="Study Instance UID">
+        <Combobox loading={loading} options={options} onChange={onStudyInstanceUIDChange} value={studyInstanceUID} />
       </InlineField>
-      <InlineField label="Query Text" labelWidth={16} tooltip="Not used yet">
-        <Input
-          id="query-editor-query-text"
-          onChange={onQueryTextChange}
-          value={queryText || ''}
-          required
-          placeholder="Enter a query"
+      <InlineField label="Series Instance UID">
+        <Combobox
+          loading={seriesLoading}
+          options={seriesOptions}
+          onChange={onSerieInstanceUIDChange}
+          value={seriesInstanceUID}
         />
       </InlineField>
     </Stack>

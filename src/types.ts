@@ -2,25 +2,12 @@ import { DataSourceJsonData } from '@grafana/data';
 import { DataQuery } from '@grafana/schema';
 
 export interface MyQuery extends DataQuery {
-  queryText?: string;
-  constant: number;
-}
-
-export const DEFAULT_QUERY: Partial<MyQuery> = {
-  constant: 6.5,
-};
-
-export interface DataPoint {
-  Time: number;
-  Value: number;
+  studyInstanceUID?: string;
+  seriesInstanceUID?: string;
 }
 
 export interface DataSourceResponse {
-  datapoints: DataPoint[];
-}
-
-export interface StudiesResponse {
-  studies: Study[];
+  imageIds: string[];
 }
 
 /**
@@ -35,23 +22,17 @@ export interface MyDataSourceOptions extends DataSourceJsonData {
  */
 export interface MySecureJsonData {}
 
-export enum ValueReference {
-  CS = 'CS',
-  Da = 'DA',
-  Lo = 'LO',
-  Sh = 'SH',
-  Tm = 'TM',
-  UI = 'UI',
-  Pn = 'PN',
-  Sq = 'SQ',
-  Is = 'IS',
-}
-
-export interface StudyInstanceUID {
-  vr: ValueReference;
+export interface DicomUID {
   Value?: string[];
 }
-
 export interface Study {
-  '0020000D'?: StudyInstanceUID;
+  '0020000D'?: DicomUID;
+}
+
+export interface Serie {
+  '0020000E'?: DicomUID;
+}
+
+export interface Instance {
+  '00080018'?: DicomUID;
 }
